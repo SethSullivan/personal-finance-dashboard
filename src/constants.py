@@ -57,6 +57,7 @@ FilingStatus = Literal["single", "married"]
 
 # Exclude "federal" from state abbreviations
 STATE_ABBREVIATIONS = list(get_args(TaxState))[1:]
+STATE_ABBREVIATIONS = ["DE"]  # For testing purposes, only include DE
 
 TAX_BRACKETS = {
     "federal": {

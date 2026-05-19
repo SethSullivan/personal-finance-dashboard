@@ -15,7 +15,7 @@ def calculate_taxed_income(
         - const.STANDARD_DEDUCTION[state][filing_status]
         - const.STANDARD_DEDUCTION["federal"][filing_status]
     )
-    return taxable_income
+    return max(0, taxable_income)
 
 
 def calculate_tax(income, filing_status, state: const.TaxState):
