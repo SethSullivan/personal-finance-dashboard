@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: personal-finance
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+Requires-Dist: matplotlib>=3.10.9
+Requires-Dist: numpy>=2.4.6
+Requires-Dist: polars>=1.40.1
+Requires-Dist: pytest>=9.0.3
+Requires-Dist: streamlit>=1.57.0
