@@ -8,15 +8,23 @@ import numpy as np
 import constants as const
 
 
-def two_person_value_input(label1, label2, total_label, key, min_value=0, step=1):
+def two_person_value_input(label1, label2, default_value, key, min_value=0, step=1):
     # Choose annual or monthly
     income_type = st.radio("Income Type", ["Annual", "Monthly"], key=key)
     # Allow user to input income data for two people
     person1_input = st.number_input(
-        label1, min_value=min_value, step=step, key=f"{key}_person1"
+        label1,
+        value=default_value,
+        min_value=min_value,
+        step=step,
+        key=f"{key}_person1",
     )
     person2_input = st.number_input(
-        label2, min_value=min_value, step=step, key=f"{key}_person2"
+        label2,
+        value=default_value,
+        min_value=min_value,
+        step=step,
+        key=f"{key}_person2",
     )
     total_input = person1_input + person2_input
     if income_type == "Annual":
@@ -27,6 +35,40 @@ def two_person_value_input(label1, label2, total_label, key, min_value=0, step=1
         st.write(f"#### Total Annual: ${total_input * 12}")
 
     return person1_input, person2_input
+
+
+def get_annual_leftover_income(post_tax_income1, post_tax_income2, expense_df):
+    total_expenses = 0
+    for index, row in expense_df.iterrows():
+        if row["Frequency"] == "Monthly":
+            total_expenses += row["Amount"] * 12
+        else:
+            total_expenses += row["Amount"]
+    leftover_income = post_tax_income1 + post_tax_income2 - total_expenses
+    return leftover_income
+
+
+# def df_on_change():
+#     # df_editor comes with {'edited_rows': {}, 'added_rows':[], and "deleted_rows":[]}
+#     # Need to handle each one to update the table
+#     state = st.session_state["df_editor"]
+#     for index, updates in state["edited_rows"].items():
+#         st.session_state["expense_df"].loc[
+#             st.session_state["expense_df"].index == index, "edited"
+#         ] = True
+#         for key, value in updates.items():
+#             st.session_state["expense_df"].loc[
+#                 st.session_state["expense_df"].index == index, key
+#             ] = value
+#         # Update the result column based on the input column
+#         st.session_state["expense_df"].loc[
+#             st.session_state["expense_df"].index == index, "result"
+#         ] = (
+#             st.session_state["expense_df"].loc[
+#                 st.session_state["expense_df"].index == index, "input"
+#             ]
+#             * 3
+#         )
 
 
 st.set_page_config(page_title="Personal Finance Dashboard", layout="wide")
@@ -67,14 +109,14 @@ with r1c2.container(
     )
 
 st.write("---")
-col1, col2, col3, col4 = st.columns(4)
+col1, col2, col3 = st.columns(3)
 top_left_cell = col1.container(border=True, height="stretch", vertical_alignment="top")
 with top_left_cell:
     st.header("Pre-Tax Income")
     person1_pretax_income, person2_pretax_income = two_person_value_input(
         "Person 1 Pre-Tax Income",
         "Person 2 Pre-Tax Income",
-        "Pre-Tax Income",
+        125000,
         step=2500,
         key=1,
     )
@@ -91,7 +133,7 @@ with top_middle_cell:
     person1_pretax_invest, person2_pretax_invest = two_person_value_input(
         "Person 1 Pre-Tax Investments",
         "Person 2 Pre-Tax Investments",
-        "Pre-Tax Investments",
+        0,
         step=1000,
         key=2,
     )
@@ -102,24 +144,24 @@ with top_right_cell:
         "Pre-Tax Deductions",
         help="Include contributions to health insurance, HSA, FSA, etc.",
     )
-    two_person_value_input(
+    person1_deductions, person2_deductions = two_person_value_input(
         "Person 1 Pre-Tax Deductions",
         "Person 2 Pre-Tax Deductions",
-        "Pre-Tax Deductions",
+        0,
         step=500,
         key=3,
     )
 taxable_income1 = calculate_taxed_income(
     person1_pretax_income,
     person1_pretax_invest,
-    0,
+    person1_deductions,
     state,
     filing_status,
 )
 taxable_income2 = calculate_taxed_income(
     person2_pretax_income,
     person2_pretax_invest,
-    0,
+    person2_deductions,
     state,
     filing_status,
 )
@@ -133,60 +175,195 @@ federal_bracketed_tax2, federal_tax2 = calculate_tax(
 )
 tax1 = state_tax1 + federal_tax1
 tax2 = state_tax2 + federal_tax2
-with col4.container(border=True, height="stretch", vertical_alignment="top"):
-    st.header("Taxable Income")
-    st.write(f"##### Person 1 Taxable Income: ${taxable_income1:.2f}")
-    st.write(f"##### Person 2 Taxable Income: ${taxable_income2:.2f}")
+r2c1, r2c2 = st.columns(2)
+with r2c1.container(border=True, vertical_alignment="top"):
+    inner_col1, inner_col2 = st.columns(2)
+    with inner_col1.container(border=True, vertical_alignment="top", height="stretch"):
+        st.header("Taxable Income")
+        st.write(f"##### Person 1 Taxable Income: ${taxable_income1:.2f}")
+        st.write(f"##### Person 2 Taxable Income: ${taxable_income2:.2f}")
 
-    st.write("---")
+    with inner_col2.container(border=True, vertical_alignment="top", height="stretch"):
+        st.header("Tax Owed")
+        st.write(f"##### Person 1 Tax Owed: ${tax1:.2f}")
+        st.write(f"##### Person 2 Tax Owed: ${tax2:.2f}")
 
-    st.header("Tax Owed")
-    st.write(f"##### Person 1 Tax Owed: ${tax1:.2f}")
-    st.write(f"##### Person 2 Tax Owed: ${tax2:.2f}")
-
-    st.write("---")
-
-    post_tax_income1 = person1_pretax_income - tax1 - person1_pretax_invest
-    post_tax_income2 = person2_pretax_income - tax2 - person2_pretax_invest
     st.header("Post-Tax Income")
-    st.write(f"#### Person 1 Post-Tax Income: ${post_tax_income1:.2f}")
-    st.write(f"#### Person 2 Post-Tax Income: ${post_tax_income2:.2f}")
+    inner_col3, inner_col4 = st.columns(2, border=True)
+    post_tax_income1 = person1_pretax_income - tax1 - person1_pretax_invest
+
+    outer_container = st.container(
+        border=True, height="stretch", vertical_alignment="top"
+    )
+    with outer_container:
+        with inner_col3.container(
+            border=False, vertical_alignment="top", height="stretch"
+        ):
+            st.write("#### Person 1 Post-Tax Income")
+            st.write(f"##### Annually: ${post_tax_income1:.2f}")
+            st.write(f"##### Monthly: ${post_tax_income1 / 12:.2f}")
+        post_tax_income2 = person2_pretax_income - tax2 - person2_pretax_invest
+        with inner_col4.container(
+            border=False, vertical_alignment="bottom", height="stretch"
+        ):
+            st.write("#### Person 2 Post-Tax Income")
+            st.write(f"##### Annually: ${post_tax_income2:.2f}")
+            st.write(f"##### Monthly: ${post_tax_income2 / 12:.2f}")
+        inner_last_row = st.columns(2)
+        with inner_last_row[0].container(
+            border=False, vertical_alignment="top", height="stretch"
+        ):
+            st.write("#### Total Post-Tax Income")
+            st.write(f"##### Annually: ${(post_tax_income1 + post_tax_income2):.2f}")
+            st.write(
+                f"##### Monthly: ${(post_tax_income1 + post_tax_income2) / 12:.2f}"
+            )
 
 
 col1, col2 = st.columns(2)
-with col1.container(border=True, height="stretch", vertical_alignment="top"):
-    st.header("Expenses")
+
+columns = ["Expense", "Category", "Frequency", "Amount"]
+with r2c2.container(border=True, height="stretch", vertical_alignment="top"):
+    st.header("Post-Tax Expenses")
 
     # Table with columns for expense name, category (needs, wants, savings), amount, and frequency (annually, monthly)
-    st.write(
-        "Add your expenses in the table below. Use the 'Needs', 'Wants', and 'Savings' categories to classify your expenses."
-    )
-    st.write(
-        "For example, rent would be a 'Need', dining out would be a 'Want', and contributions to a savings account would be 'Savings'."
-    )
-    st.write(
-        "The 'Frequency' column allows you to specify whether the expense is monthly or annual. This will help you understand your cash flow better."
-    )
-    expenses = st.data_editor(
-        pd.DataFrame(
-            columns=["Expense Name", "Category", "Amount", "Frequency"],
+    # st.write(
+    #     "Add your expenses in the table below. Use the 'Need', 'Want', and 'Saving' categories to classify your expenses."
+    # )
+    # st.write(
+    #     "For example, rent would be a 'Need', dining out would be a 'Want', and contributions to a savings account would be 'Saving'."
+    # )
+    # st.write(
+    #     "The 'Frequency' column allows you to specify whether the expense is monthly or annual. This will help you understand your cash flow better."
+    # )
+
+    if "expense_df" not in st.session_state.keys():
+        st.session_state.expense_df = pd.DataFrame(
+            columns=columns,
             data=[
-                ["Rent", "Needs", 1500, "Monthly"],
-                ["Groceries", "Needs", 400, "Monthly"],
-                ["Dining Out", "Wants", 200, "Monthly"],
-                ["Gym Membership", "Wants", 50, "Monthly"],
-                ["Savings Account Contribution", "Savings", 500, "Monthly"],
+                ["Rent", "Need", "Monthly", 3150],
+                ["Groceries", "Need", "Monthly", 500],
+                ["Dining Out", "Want", "Monthly", 250],
+                ["Wifi", "Need", "Monthly", 65],
+                ["Electric", "Need", "Monthly", 100],
+                ["Health Insurance", "Need", "Monthly", 400],
+                ["Car Insurance", "Need", "Monthly", 135],
+                ["BJJ", "Want", "Monthly", 160],
+                ["Solid Core", "Want", "Monthly", 250],
+                ["Roth IRA", "Saving", "Monthly", 625],
+                ["Roth IRA", "Saving", "Monthly", 625],
+                ["Fun", "Want", "Monthly", 500],
             ],
-        ),
+        )
+    # st.write(st.session_state.items())
+    st.session_state.expense_df = st.data_editor(
+        st.session_state.expense_df,
         num_rows="dynamic",
+        key="df_editor",
+        column_config={
+            "Expense": st.column_config.TextColumn("Expense", width=10, required=True),
+            "Category": st.column_config.SelectboxColumn(
+                "Category",
+                help="The category of the app",
+                width=10,
+                options=[
+                    "Want",
+                    "Need",
+                    "Saving",
+                ],
+                default="Need",
+                required=True,
+            ),
+            "Frequency": st.column_config.SelectboxColumn(
+                "Frequency",
+                help="Frequency of the expense",
+                width=1,
+                options=[
+                    "Monthly",
+                    "Annually",
+                ],
+                default="Monthly",
+                required=True,
+            ),
+            "Amount": st.column_config.NumberColumn("Amount", width=1, required=True),
+        },
+        # on_change=df_on_change,
+    )
+    left_over = get_annual_leftover_income(
+        post_tax_income1, post_tax_income2, st.session_state.expense_df
     )
 
 # Useful charts and visualizations
-with col2.container(border=True, height="stretch", vertical_alignment="top"):
-    st.header("Expense Breakdown")
-    if not expenses.empty:
-        category_totals = expenses.groupby("Category")["Amount"].sum()
-        st.write(category_totals)
+
+st.header("Expense Breakdown")
+outer_container = st.container(border=True, height="stretch", vertical_alignment="top")
+with outer_container:
+    col1, col2 = st.columns(2)
+    category_totals = pd.DataFrame()
+    with col1.container(border=True, height="stretch", vertical_alignment="top"):
+        expense_freq = st.radio(
+            "Frequency", ["Annual", "Monthly"], key="expense_frequency"
+        )
+
+        if not st.session_state.expense_df.empty:
+            plotting_df = st.session_state.expense_df.copy().reset_index()
+            # Add pre-tax investments into plotting_df as "Pre-Tax Investments" category
+
+            pretax_rows = pd.DataFrame(
+                [
+                    {
+                        "Category": "Pre-Tax Saving",
+                        "Expense": "Pre-Tax Investments",
+                        "Frequency": "Annually",
+                        "Amount": person1_pretax_invest + person2_pretax_invest,
+                    },
+                    {
+                        "Expense": "Pre-Tax Deductions",
+                        "Category": "Pre-Tax Deductions",
+                        "Frequency": "Annually",
+                        "Amount": person1_deductions + person2_deductions,
+                    },
+                ]
+            )
+            plotting_df = pd.concat(
+                [plotting_df, pretax_rows],
+            ).reset_index()
+
+            if expense_freq == "Annual":
+                plotting_df["Amount"] = plotting_df.apply(
+                    lambda row: row["Amount"] * 12
+                    if row["Frequency"] == "Monthly"
+                    else row["Amount"],
+                    axis=1,
+                )
+            elif expense_freq == "Monthly":
+                plotting_df["Amount"] = plotting_df.apply(
+                    lambda row: row["Amount"] / 12
+                    if row["Frequency"] == "Annual"
+                    else row["Amount"],
+                    axis=1,
+                )
+
+            category_totals = pd.DataFrame(
+                plotting_df.groupby("Category")["Amount"].sum()
+            )
+            category_table_df = category_totals.copy()
+            category_table_df.loc["Total Expenses"] = category_totals["Amount"].sum()
+            st.write(category_table_df)
+
+            # Find left over, which is post_tax_income + pretax_investements + pretax_deductions - total expenses
+            total_spending = (
+                post_tax_income1
+                + post_tax_income2
+                + person1_pretax_invest
+                + person2_pretax_invest
+                + person1_deductions
+                + person2_deductions
+                - category_totals["Amount"].sum()
+            )
+            st.write("#### Cushion: ${:.2f}".format(total_spending))
+
+    with col2.container(border=False, height="stretch", vertical_alignment="top"):
         # fig1, ax1 = plt.subplots()
         # ax1.pie(
         #     np.array(category_totals),
