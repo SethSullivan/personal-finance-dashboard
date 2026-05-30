@@ -189,19 +189,20 @@ with r2c1.container(border=True, vertical_alignment="top"):
         st.write(f"##### Person 2 Tax Owed: ${tax2:.2f}")
 
     st.header("Post-Tax Income")
-    inner_col3, inner_col4 = st.columns(2, border=True)
-    post_tax_income1 = person1_pretax_income - tax1 - person1_pretax_invest
-
     outer_container = st.container(
         border=True, height="stretch", vertical_alignment="top"
     )
+
     with outer_container:
+        inner_col3, inner_col4 = st.columns(2, border=False)
+        post_tax_income1 = person1_pretax_income - tax1 - person1_pretax_invest
         with inner_col3.container(
             border=False, vertical_alignment="top", height="stretch"
         ):
             st.write("#### Person 1 Post-Tax Income")
             st.write(f"##### Annually: ${post_tax_income1:.2f}")
             st.write(f"##### Monthly: ${post_tax_income1 / 12:.2f}")
+
         post_tax_income2 = person2_pretax_income - tax2 - person2_pretax_invest
         with inner_col4.container(
             border=False, vertical_alignment="bottom", height="stretch"
@@ -209,15 +210,14 @@ with r2c1.container(border=True, vertical_alignment="top"):
             st.write("#### Person 2 Post-Tax Income")
             st.write(f"##### Annually: ${post_tax_income2:.2f}")
             st.write(f"##### Monthly: ${post_tax_income2 / 12:.2f}")
-        inner_last_row = st.columns(2)
-        with inner_last_row[0].container(
-            border=False, vertical_alignment="top", height="stretch"
-        ):
-            st.write("#### Total Post-Tax Income")
-            st.write(f"##### Annually: ${(post_tax_income1 + post_tax_income2):.2f}")
-            st.write(
-                f"##### Monthly: ${(post_tax_income1 + post_tax_income2) / 12:.2f}"
-            )
+
+    inner_last_row = st.columns(2)
+    with inner_last_row[0].container(
+        border=True, vertical_alignment="top", height="stretch"
+    ):
+        st.write("#### Total Post-Tax Income")
+        st.write(f"##### Annually: ${(post_tax_income1 + post_tax_income2):.2f}")
+        st.write(f"##### Monthly: ${(post_tax_income1 + post_tax_income2) / 12:.2f}")
 
 
 col1, col2 = st.columns(2)
@@ -260,6 +260,7 @@ with r2c2.container(border=True, height="stretch", vertical_alignment="top"):
         st.session_state.expense_df,
         num_rows="dynamic",
         key="df_editor",
+        height="stretch",
         column_config={
             "Expense": st.column_config.TextColumn("Expense", width=10, required=True),
             "Category": st.column_config.SelectboxColumn(
