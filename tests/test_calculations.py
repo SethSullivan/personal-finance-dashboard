@@ -1,10 +1,6 @@
 from calculations import calculate_tax
 from constants import (
-    STATE_ABBREVIATIONS,
-    TaxState,
-    FilingStatus,
     TAX_BRACKETS,
-    STANDARD_DEDUCTION,
 )
 
 

@@ -1,14 +1,16 @@
+from typing import cast
+
+import matplotlib.pyplot as plt
+import pandas as pd
 import streamlit as st
+
+import constants as const
 from calculations import (
-    calculate_taxed_income,
-    calculate_tax,
     JointMoney,
+    calculate_tax,
+    calculate_taxed_income,
     get_annual_leftover_income,
 )
-from typing import cast
-import pandas as pd
-import matplotlib.pyplot as plt
-import constants as const
 
 
 def two_person_value_input(
@@ -229,7 +231,7 @@ with r2c2.container(border=True, height="stretch", vertical_alignment="top"):
     #     "The 'Frequency' column allows you to specify whether the expense is monthly or annual. This will help you understand your cash flow better."
     # )
 
-    if "expense_df" not in st.session_state.keys():
+    if "expense_df" not in st.session_state:
         st.session_state.expense_df = pd.DataFrame(
             columns=columns,
             data=[
@@ -326,16 +328,20 @@ with outer_container:
 
             if expense_freq == "Annual":
                 plotting_df["Amount"] = plotting_df.apply(
-                    lambda row: row["Amount"] * 12
-                    if row["Frequency"] == "Monthly"
-                    else row["Amount"],
+                    lambda row: (
+                        row["Amount"] * 12
+                        if row["Frequency"] == "Monthly"
+                        else row["Amount"]
+                    ),
                     axis=1,
                 )
             elif expense_freq == "Monthly":
                 plotting_df["Amount"] = plotting_df.apply(
-                    lambda row: row["Amount"] / 12
-                    if row["Frequency"] == "Annual"
-                    else row["Amount"],
+                    lambda row: (
+                        row["Amount"] / 12
+                        if row["Frequency"] == "Annual"
+                        else row["Amount"]
+                    ),
                     axis=1,
                 )
 
@@ -348,12 +354,8 @@ with outer_container:
 
             # Find left over, which is post_tax_income + pretax_investements + pretax_deductions - total expenses
             total_spending = post_tax_income + pretax_invest + deductions
-            st.write(
-                "#### Total Annual Spending: ${:.2f}".format(
-                    total_spending.total_annual
-                )
-            )
-            st.write("#### Cushion: ${:.2f}".format(left_over))
+            st.write(f"#### Total Annual Spending: ${total_spending.total_annual:.2f}")
+            st.write(f"#### Cushion: ${left_over:.2f}")
 
     with col2.container(border=False, height="stretch", vertical_alignment="top"):
         # fig1, ax1 = plt.subplots()

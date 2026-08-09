@@ -1,7 +1,8 @@
 from __future__ import annotations
-import constants as const
+
 from typing import Literal
-from numbers import Number
+
+import constants as const
 
 
 class JointMoney:
@@ -34,7 +35,7 @@ class JointMoney:
     def person2_annual(self):
         return self.person2 if self.frequency == "Annual" else self.person2 * 12
 
-    def __sub__(self, other: "JointMoney" | Number) -> "JointMoney":
+    def __sub__(self, other: JointMoney | float) -> JointMoney:
         if isinstance(other, JointMoney):
             assert self.frequency == other.frequency, (
                 "Frequencies must match for subtraction"
@@ -44,7 +45,7 @@ class JointMoney:
                 self.person2 - other.person2,
                 self.frequency,
             )
-        elif isinstance(other, Number):
+        elif isinstance(other, float):
             return JointMoney(
                 self.person1 - other, self.person2 - other, self.frequency
             )
@@ -53,7 +54,7 @@ class JointMoney:
                 f"Unsupported operand type(s) for +: 'JointMoney' and '{type(other).__name__}'"
             )
 
-    def __add__(self, other: "JointMoney" | Number) -> "JointMoney":
+    def __add__(self, other: JointMoney | float) -> JointMoney:
         if isinstance(other, JointMoney):
             assert self.frequency == other.frequency, (
                 "Frequencies must match for addition"
@@ -63,7 +64,7 @@ class JointMoney:
                 self.person2 + other.person2,
                 self.frequency,
             )
-        elif isinstance(other, Number):
+        elif isinstance(other, float):
             return JointMoney(
                 self.person1 + other, self.person2 + other, self.frequency
             )
