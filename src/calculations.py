@@ -45,7 +45,7 @@ class JointMoney:
                 self.person2 - other.person2,
                 self.frequency,
             )
-        elif isinstance(other, float):
+        elif isinstance(other, (float, int)):
             return JointMoney(
                 self.person1 - other, self.person2 - other, self.frequency
             )
@@ -64,7 +64,7 @@ class JointMoney:
                 self.person2 + other.person2,
                 self.frequency,
             )
-        elif isinstance(other, float):
+        elif isinstance(other, (float, int)):
             return JointMoney(
                 self.person1 + other, self.person2 + other, self.frequency
             )
